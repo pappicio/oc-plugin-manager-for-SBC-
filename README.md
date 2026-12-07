@@ -30,8 +30,6 @@ Clone the repository:
 cd ~
 git clone https://github.com/pappicio/oc-plugin-manager-for-SBC-.git oc-plugin-manager-for-SBC
 cd ~/oc-plugin-manager-for-SBC
-sh install.sh
-oc-plugin list
 ```
 
 Run the installer as your normal user (do not run it as root):
