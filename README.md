@@ -88,3 +88,9 @@ curl -fsSL https://raw.githubusercontent.com/pappicio/oc-plugin-manager-for-SBC-
 ## License
 
 GNU General Public License v3.0 (GPL-3.0).
+
+## Installed by the plugins too
+
+The OpenCreator plugins of [pappicio](https://github.com/pappicio?tab=repositories) for the Creator 5 install this manager by themselves over SSH, if it is
+missing on the SBC, followed by [oc-tunneled-mode-monitor](https://github.com/pappicio/oc-tunneled-mode-monitor) and [oc-tunneled-mdns](https://github.com/pappicio/oc-tunneled-mdns).
+This installer alone installs no plugin.
