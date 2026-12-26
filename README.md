@@ -92,6 +92,16 @@ Only plugins made for the SBC work here. Those for the Creator (SoC), with `/usr
 - **`No module named 'oc_link'`**: run the install line again.
 - **A plugin does not start**: `oc-plugin logs <id>`, or `journalctl -u oc-plugin-boot -n 30`.
 
+## Moving to the official oc-plugin
+
+OpenCreator now has [its own oc-plugin for the SBC](https://opencreatorcfw.github.io/cfw/rpi-klipper/link/), in `opencreator-tunnel`: it updates with opencreator-updater. On an SBC that has it, this installer uses that one. To move from this one, with nothing printing and after updating opencreator-updater in Fluidd or Mainsail:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/pappicio/oc-plugin-manager-for-SBC-/main/to-official.sh | sh
+```
+
+The plugins stay installed, in the same folder, with their settings. If something goes wrong, this one is put back.
+
 ## Uninstall
 
 First remove the plugins with `oc-plugin remove <id>`, then:

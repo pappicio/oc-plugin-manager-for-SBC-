@@ -30,6 +30,16 @@ main() {
         echo "It updates with opencreator-updater, in Fluidd or Mainsail."
         exit 0
     fi
+    # none yet, and opencreator-tunnel is new enough to bring its own: that one
+    CART=$HOME/opencreator-tunnel/pi/plugin-manager/install.sh
+    if [ ! -e "$BIN/oc-plugin" ] && [ -f "$CART" ]; then
+        echo "Installing the official OpenCreator oc-plugin, from ~/opencreator-tunnel..."
+        for d in "$PLUGINS"/*/opencreator-plugin.json; do      # plugins already there stay there
+            [ ! -f "$d" ] || { OC_PLUGINS_DIR=$PLUGINS; export OC_PLUGINS_DIR; }
+        done
+        if sh "$CART" && [ -e "$BIN/oc-plugin" ]; then exit 0; fi
+        echo "It was not installed (see above): going on with this one."
+    fi
 
     MISSING=""
     for c in git curl python3; do command -v "$c" >/dev/null || MISSING="$MISSING $c"; done

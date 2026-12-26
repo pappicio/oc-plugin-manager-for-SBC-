@@ -9,6 +9,10 @@ main() {
     BIN=${BIN_DIR:-/usr/local/bin}
     UNITS=${UNIT_DIR:-/etc/systemd/system}
     [ "$(id -u)" != 0 ] || { echo "ERROR: don't run as root or with sudo" >&2; exit 1; }
+    if grep -qsF "Written by OpenCreator's pi/plugin-manager/install.sh" "$BIN/oc-plugin"; then
+        echo "The oc-plugin of this SBC is the official OpenCreator one, not this: nothing was removed."
+        exit 0
+    fi
     if [ -x "$APP/oc-plugin" ]; then
         LIST=$("$APP/oc-plugin" list) || { echo "ERROR: cannot read the plugin list, nothing was removed" >&2; exit 1; }
         case "$LIST" in
