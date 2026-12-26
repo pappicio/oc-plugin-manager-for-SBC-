@@ -8,7 +8,7 @@ fail() { echo "ERROR: $*" >&2; exit 1; }
 
 # everything is in a function, called on the last line: a download cut in half does nothing
 main() {
-    URL=${OC_PLUGIN_URL:-https://raw.githubusercontent.com/FlashForge-C5-Modding-Group/opencreator-fs/main/fs/usr/data/opencreator/plugin-manager/oc_plugin.py}
+    URL=${OC_UPDATER_URL:-https://raw.githubusercontent.com/pappicio/oc-plugin-manager-for-SBC-/main/autoupdate.sh}
     APP=$HOME/oc-plugin-manager
     PLUGINS=$HOME/printer_data/plugins
     BIN=${BIN_DIR:-/usr/local/bin}
@@ -34,40 +34,23 @@ main() {
     fi
 
     mkdir -p "$APP" "$PLUGINS"
-    # oc_plugin.py and the oc_*.py files next to it that it imports. All of them are
-    # downloaded and tried apart: the ones in use are only replaced by a set that works
-    BASE=${URL%/*}
-    NEW=$APP/new
-    rm -rf "$NEW"
-    mkdir -p "$NEW"
-    trap 'rm -rf "$NEW"' EXIT
+    # autoupdate.sh downloads oc_plugin.py and what it needs, tries it and only then
+    # puts it in place; the timer below runs the same script
+    NEW=$APP/autoupdate.sh.new
+    trap 'rm -f "$NEW"' EXIT
     echo "Downloading the official oc_plugin.py..."
-    curl -fsSL --retry 3 --connect-timeout 15 "$URL" -o "$NEW/oc_plugin.py" ||
+    curl -fsSL --retry 3 --connect-timeout 15 "$URL" -o "$NEW" ||
         fail "download failed, nothing was changed: check the internet connection"
-    MORE=1
-    while [ "$MORE" = 1 ]; do
-        MORE=0
-        for m in $(sed -nE 's/^[[:space:]]*(import|from)[[:space:]]+(oc_[A-Za-z0-9_]+).*/\2/p' "$NEW"/*.py | sort -u); do
-            [ ! -f "$NEW/$m.py" ] || continue
-            echo "Downloading the official $m.py..."
-            curl -fsSL --retry 3 --connect-timeout 15 "$BASE/$m.py" -o "$NEW/$m.py" ||
-                fail "download of $m.py failed, nothing was changed"
-            MORE=1
-        done
-    done
-    python3 -B "$NEW/oc_plugin.py" --help >/dev/null ||
-        fail "the downloaded oc_plugin.py does not work with $(python3 --version), nothing was changed"
-    for f in "$NEW"/*.py; do
-        [ "$f" = "$NEW/oc_plugin.py" ] || mv "$f" "$APP/"
-    done
-    mv "$NEW/oc_plugin.py" "$APP/oc_plugin.py"
-    rm -rf "$NEW"
+    [ "$(tail -n 1 "$NEW")" = "# end" ] || fail "incomplete download, nothing was changed: try again"
+    mv "$NEW" "$APP/autoupdate.sh"
+    OC_PLUGINS_DIR="$PLUGINS" sh "$APP/autoupdate.sh" install </dev/null || exit 1
 
     cat > "$APP/oc-plugin" <<EOW
 #!/bin/sh
 [ "\$(id -u)" != 0 ] || { echo "oc-plugin: don't run with sudo"; exit 1; }
 export OC_PLUGINS_DIR="\${OC_PLUGINS_DIR:-$PLUGINS}"
 export OC_INSTALL_MODE=sbc
+[ "\${1:-}" != self-update ] || { shift; exec sh "$APP/autoupdate.sh" "\$@"; }
 exec python3 "$APP/oc_plugin.py" "\$@"
 EOW
     chmod +x "$APP/oc-plugin"
@@ -101,7 +84,42 @@ ExecStop=$APP/oc-plugin stop
 [Install]
 WantedBy=multi-user.target
 EOU
+    # updates oc-plugin itself, at boot and every hour while the printer is at rest
+    AUTO=yes
+    if [ -f "$UNITS/oc-plugin-autoupdate.timer" ] && ! systemctl is-enabled -q oc-plugin-autoupdate.timer; then
+        AUTO=no   # turned off by the user
+    fi
+    sudo tee "$UNITS/oc-plugin-autoupdate.service" >/dev/null <<EOU
+[Unit]
+Description=OpenCreator plugins: update of oc-plugin itself
+After=network-online.target moonraker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=$USER_NAME
+Environment=OC_PLUGINS_DIR=$PLUGINS
+ExecStart=/bin/sh $APP/autoupdate.sh auto
+Nice=10
+TimeoutStartSec=15min
+EOU
+    sudo tee "$UNITS/oc-plugin-autoupdate.timer" >/dev/null <<EOU
+[Unit]
+Description=OpenCreator plugins: update of oc-plugin itself, at boot and every hour
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=1h
+RandomizedDelaySec=2min
+
+[Install]
+WantedBy=timers.target
+EOU
     sudo systemctl daemon-reload
+    if [ "$AUTO" = yes ]; then
+        sudo systemctl enable oc-plugin-autoupdate.timer
+        sudo systemctl restart oc-plugin-autoupdate.timer
+    fi
     sudo systemctl enable oc-plugin-boot.service
     sudo systemctl start oc-plugin-boot.service ||
         echo "WARNING: a plugin did not start: journalctl -u oc-plugin-boot -n 30"
@@ -111,6 +129,11 @@ EOU
     echo "DONE. Next:"
     echo "  oc-plugin search           plugins in the catalog"
     echo "  oc-plugin install <link>   install a plugin"
+    if [ "$AUTO" = yes ]; then
+        echo "oc-plugin updates itself, never during a print. To turn it off: oc-plugin self-update off"
+    else
+        echo "Automatic updates of oc-plugin are off. To turn them on: oc-plugin self-update on"
+    fi
 }
 
 main "$@"

@@ -16,8 +16,8 @@ main() {
             *) echo "Remove the plugins first (oc-plugin remove ID):"; echo "$LIST"; exit 1 ;;
         esac
     fi
-    sudo systemctl disable --now oc-plugin-boot.service || true
-    sudo rm -f "$UNITS/oc-plugin-boot.service" "$UNITS/klipper.service.d/oc-plugin.conf" "$UNITS/moonraker.service.d/oc-plugin.conf" "$BIN/oc-plugin"
+    sudo systemctl disable --now oc-plugin-autoupdate.timer oc-plugin-boot.service || true
+    sudo rm -f "$UNITS/oc-plugin-boot.service" "$UNITS/oc-plugin-autoupdate.service" "$UNITS/oc-plugin-autoupdate.timer" "$UNITS/klipper.service.d/oc-plugin.conf" "$UNITS/moonraker.service.d/oc-plugin.conf" "$BIN/oc-plugin"
     sudo rmdir "$UNITS/klipper.service.d" "$UNITS/moonraker.service.d" 2>/dev/null || true   # only if empty
     sudo systemctl daemon-reload
     rm -rf "$APP"

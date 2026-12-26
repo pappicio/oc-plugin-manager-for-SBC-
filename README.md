@@ -27,9 +27,20 @@ sh install.sh
 
 ## Update
 
-Run the same line again: it downloads the newest official `oc_plugin.py` and the files it needs, and tries them before replacing yours. Plugins and settings stay as they are. If the download fails or it does not work, the version you have is not touched.
+**`oc-plugin` updates itself**: 3 minutes after the SBC starts and then every hour, it looks for a new official version.
 
-This updates the manager. To update the plugins: `oc-plugin update`.
+- Only with the printer at rest: during a print, a pause or a calibration it waits for the next hour. The same if Moonraker does not answer.
+- The new version is downloaded apart and tried on your plugins first. If it does not work, the one you have stays.
+- Only the manager is updated. Plugins, Klipper and Moonraker are not touched or restarted: to update the plugins, `oc-plugin update`.
+
+| Command | |
+|---|---|
+| `oc-plugin self-update` | look for a new version now |
+| `oc-plugin self-update status` | on or off, version in use and last log lines |
+| `oc-plugin self-update off` / `on` | turn automatic updates off and on |
+| `oc-plugin self-update back` | go back to the version before |
+
+Installed it before automatic updates? Run the install line again, once.
 
 ## Use
 
@@ -64,10 +75,11 @@ Only plugins made for the SBC work here. Those for the Creator (SoC), with `/usr
 
 | | |
 |---|---|
-| `~/oc-plugin-manager/` | the official `oc_plugin.py` with the files it needs (`oc_link.py`), unmodified, and its launcher |
+| `~/oc-plugin-manager/` | the official `oc_plugin.py` with the files it needs (`oc_link.py`), unmodified, its launcher and `autoupdate.sh` |
 | `~/printer_data/plugins/` | your plugins |
 | `/usr/local/bin/oc-plugin` | the command |
 | `oc-plugin-boot.service` | starts the plugins at boot |
+| `oc-plugin-autoupdate.timer` and `.service` | update `oc-plugin` itself, at boot and every hour |
 | `oc-plugin.conf` in `klipper.service.d` and `moonraker.service.d` | keeps plugin links and includes in order every time they start |
 
 ## If it does not work
