@@ -1,15 +1,27 @@
 #!/bin/sh
 # Removes oc-plugin from the SBC. Installed plugins must be removed first.
+#   curl -fsSL https://raw.githubusercontent.com/pappicio/oc-plugin-manager-for-SBC-/main/uninstall.sh | sh
 set -eu
-APP=$HOME/oc-plugin-manager
-PLUGINS=$HOME/printer_data/plugins
-BIN=${BIN_DIR:-/usr/local/bin}
-UNITS=${UNIT_DIR:-/etc/systemd/system}
-if [ -x "$APP/oc-plugin" ] && "$APP/oc-plugin" list | grep -qv '^No plugins installed'; then
-    echo "Remove the plugins first (oc-plugin remove ID):"; "$APP/oc-plugin" list; exit 1
-fi
-sudo systemctl disable --now oc-plugin-boot.service || true
-sudo rm -f "$UNITS/oc-plugin-boot.service" "$UNITS/klipper.service.d/oc-plugin.conf" "$UNITS/moonraker.service.d/oc-plugin.conf" "$BIN/oc-plugin"
-sudo systemctl daemon-reload
-rm -rf "$APP"
-echo "DONE."
+
+main() {
+    APP=$HOME/oc-plugin-manager
+    PLUGINS=$HOME/printer_data/plugins
+    BIN=${BIN_DIR:-/usr/local/bin}
+    UNITS=${UNIT_DIR:-/etc/systemd/system}
+    [ "$(id -u)" != 0 ] || { echo "ERROR: don't run as root or with sudo" >&2; exit 1; }
+    if [ -x "$APP/oc-plugin" ]; then
+        LIST=$("$APP/oc-plugin" list) || { echo "ERROR: cannot read the plugin list, nothing was removed" >&2; exit 1; }
+        case "$LIST" in
+            "No plugins installed"*) ;;
+            *) echo "Remove the plugins first (oc-plugin remove ID):"; echo "$LIST"; exit 1 ;;
+        esac
+    fi
+    sudo systemctl disable --now oc-plugin-boot.service || true
+    sudo rm -f "$UNITS/oc-plugin-boot.service" "$UNITS/klipper.service.d/oc-plugin.conf" "$UNITS/moonraker.service.d/oc-plugin.conf" "$BIN/oc-plugin"
+    sudo rmdir "$UNITS/klipper.service.d" "$UNITS/moonraker.service.d" 2>/dev/null || true   # only if empty
+    sudo systemctl daemon-reload
+    rm -rf "$APP"
+    echo "DONE. The folder $PLUGINS was left in place."
+}
+
+main "$@"
