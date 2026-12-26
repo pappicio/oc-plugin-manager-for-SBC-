@@ -27,7 +27,7 @@ digest() { (cd "$1" && cat ./oc_*.py | sha256sum | cut -d' ' -f1); }
 # Why not now: a print, a calibration or another oc-plugin. Empty when the printer is at rest.
 busy() {
     # shellcheck disable=SC2009
-    if ps -eo args | grep '[o]c_plugin\.py' | grep -qv 'link --serve'; then
+    if ps -eo args | grep -E '^[^ ]*python[^ ]* (-[^ ]+ )*[^ ]*/oc_plugin\.py' | grep -qv 'link --serve'; then
         echo "another oc-plugin is running"
         return
     fi

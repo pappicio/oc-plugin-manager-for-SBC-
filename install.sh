@@ -23,6 +23,14 @@ main() {
         [ -d "$HOME/$d" ] || fail "$HOME/$d not found: run this as the user that owns Klipper"
     done
 
+    # OpenCreator's own one for the SBC (opencreator-tunnel): it is complete and updates
+    # with it. Two managers would start the plugins twice, from two folders
+    if [ -f "$BIN/oc-plugin" ] && grep -qF "Written by OpenCreator's pi/plugin-manager/install.sh" "$BIN/oc-plugin"; then
+        echo "This SBC already has the official OpenCreator oc-plugin: nothing to install, nothing was changed."
+        echo "It updates with opencreator-updater, in Fluidd or Mainsail."
+        exit 0
+    fi
+
     MISSING=""
     for c in git curl python3; do command -v "$c" >/dev/null || MISSING="$MISSING $c"; done
     if [ -n "$MISSING" ]; then

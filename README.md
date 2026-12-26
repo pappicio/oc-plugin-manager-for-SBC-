@@ -4,6 +4,8 @@
 
 > **Using tunneled mode? Install this first.** Without it no tunneled plugin can be installed or managed on the SBC.
 
+> **OpenCreator now has its own `oc-plugin` for the SBC**, in new installs of [opencreator-tunnel](https://github.com/FlashForge-C5-Modding-Group/opencreator-tunnel). If you have that one you do not need this: the installer sees it and changes nothing.
+
 ## Install
 
 One line, over SSH on the SBC, **as your normal user** (the one that owns Klipper, for example `pi`), not as root:
