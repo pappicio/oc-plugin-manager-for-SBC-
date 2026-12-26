@@ -1,7 +1,7 @@
 #!/bin/sh
 # oc-plugin on the SBC (tunneled mode). Run as your normal user; sudo is asked when needed.
 #   curl -fsSL https://raw.githubusercontent.com/pappicio/oc-plugin-manager-for-SBC-/main/install.sh | sh
-# The official oc_plugin.py is used unmodified. Run again to update it: plugins and Klipper keep running.
+# The official oc_plugin.py and the files it needs are used unmodified. Run again to update it: plugins and Klipper keep running.
 set -eu
 
 fail() { echo "ERROR: $*" >&2; exit 1; }
@@ -34,13 +34,34 @@ main() {
     fi
 
     mkdir -p "$APP" "$PLUGINS"
-    NEW=$APP/oc_plugin.py.new
-    trap 'rm -f "$NEW"' EXIT
+    # oc_plugin.py and the oc_*.py files next to it that it imports. All of them are
+    # downloaded and tried apart: the ones in use are only replaced by a set that works
+    BASE=${URL%/*}
+    NEW=$APP/new
+    rm -rf "$NEW"
+    mkdir -p "$NEW"
+    trap 'rm -rf "$NEW"' EXIT
     echo "Downloading the official oc_plugin.py..."
-    curl -fsSL --retry 3 --connect-timeout 15 "$URL" -o "$NEW" || fail "download failed, nothing was changed: check the internet connection"
-    python3 -c 'import sys; compile(open(sys.argv[1], encoding="utf-8").read(), sys.argv[1], "exec")' "$NEW" ||
+    curl -fsSL --retry 3 --connect-timeout 15 "$URL" -o "$NEW/oc_plugin.py" ||
+        fail "download failed, nothing was changed: check the internet connection"
+    MORE=1
+    while [ "$MORE" = 1 ]; do
+        MORE=0
+        for m in $(sed -nE 's/^[[:space:]]*(import|from)[[:space:]]+(oc_[A-Za-z0-9_]+).*/\2/p' "$NEW"/*.py | sort -u); do
+            [ ! -f "$NEW/$m.py" ] || continue
+            echo "Downloading the official $m.py..."
+            curl -fsSL --retry 3 --connect-timeout 15 "$BASE/$m.py" -o "$NEW/$m.py" ||
+                fail "download of $m.py failed, nothing was changed"
+            MORE=1
+        done
+    done
+    python3 -B "$NEW/oc_plugin.py" --help >/dev/null ||
         fail "the downloaded oc_plugin.py does not work with $(python3 --version), nothing was changed"
-    mv "$NEW" "$APP/oc_plugin.py"
+    for f in "$NEW"/*.py; do
+        [ "$f" = "$NEW/oc_plugin.py" ] || mv "$f" "$APP/"
+    done
+    mv "$NEW/oc_plugin.py" "$APP/oc_plugin.py"
+    rm -rf "$NEW"
 
     cat > "$APP/oc-plugin" <<EOW
 #!/bin/sh

@@ -27,7 +27,7 @@ sh install.sh
 
 ## Update
 
-Run the same line again: it downloads the newest official `oc_plugin.py`. Plugins and settings stay as they are. If the download fails, the version you have is not touched.
+Run the same line again: it downloads the newest official `oc_plugin.py` and the files it needs, and tries them before replacing yours. Plugins and settings stay as they are. If the download fails or it does not work, the version you have is not touched.
 
 This updates the manager. To update the plugins: `oc-plugin update`.
 
@@ -64,7 +64,7 @@ Only plugins made for the SBC work here. Those for the Creator (SoC), with `/usr
 
 | | |
 |---|---|
-| `~/oc-plugin-manager/` | the official `oc_plugin.py`, unmodified, and its launcher |
+| `~/oc-plugin-manager/` | the official `oc_plugin.py` with the files it needs (`oc_link.py`), unmodified, and its launcher |
 | `~/printer_data/plugins/` | your plugins |
 | `/usr/local/bin/oc-plugin` | the command |
 | `oc-plugin-boot.service` | starts the plugins at boot |
@@ -75,6 +75,7 @@ Only plugins made for the SBC work here. Those for the Creator (SoC), with `/usr
 - **`don't run as root`**: log in with your normal user, without `sudo`.
 - **`klipper not found`**: you are using another user, or you are not on the SBC.
 - **`oc-plugin: command not found`**: open a new SSH session.
+- **`No module named 'oc_link'`**: run the install line again.
 - **A plugin does not start**: `oc-plugin logs <id>`, or `journalctl -u oc-plugin-boot -n 30`.
 
 ## Uninstall
