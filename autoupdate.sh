@@ -53,7 +53,15 @@ except Exception as e:
 EOP
 }
 
-# Downloads oc_plugin.py of commit $1 and the oc_*.py files next to it that it imports, to $TMP/new
+# Files of folder $1 that oc_plugin.py names but does not import: Klipper loads them (oc_plugin_menu.py)
+named() { grep -oE '"oc_[A-Za-z0-9_]+\.py"' "$1/oc_plugin.py" 2>/dev/null | tr -d '"' | sort -u; }
+
+# Is every file it names there? The versions of this script before oc_plugin_menu.py left it out
+all_there() {
+    for m in $(named "$APP"); do [ -f "$APP/$m" ] || return 1; done
+}
+
+# Downloads oc_plugin.py of commit $1 and the oc_*.py files next to it that it needs, to $TMP/new
 download() {
     mkdir -p "$TMP/new"
     get "$RAW/$1/$FOLDER/oc_plugin.py" "$TMP/new/oc_plugin.py" || return 1
@@ -65,6 +73,13 @@ download() {
             get "$RAW/$1/$FOLDER/$m.py" "$TMP/new/$m.py" || return 1
             more=1
         done
+    done
+    for m in $(named "$TMP/new"); do
+        [ ! -f "$TMP/new/$m" ] || continue
+        rc=0
+        get "$RAW/$1/$FOLDER/$m" "$TMP/new/$m" || rc=$?
+        [ "$rc" = 0 ] || rm -f "$TMP/new/$m"
+        case "$rc" in 0|22) ;; *) return 1 ;; esac      # 22: there is no such file, only a name
     done
 }
 
@@ -97,7 +112,7 @@ update() {
         say "GitHub does not answer, trying again later"
         return
     fi
-    if [ "$1" != install ] && [ "$commit" = "$(read_file "$APP/.commit")" ]; then
+    if [ "$1" != install ] && [ "$commit" = "$(read_file "$APP/.commit")" ] && all_there; then
         [ "$1" = auto ] || say "oc-plugin is up to date (${commit%"${commit#???????}"})"
         return
     fi
@@ -173,6 +188,9 @@ main() {
             bad=$(digest "$APP")
             back || fail "could not put the previous version back"
             echo "$bad" > "$APP/.skip"
+            # the OC_PLUGINS dialog as that version writes it: Klipper must not ask for a file that is gone
+            OC_PLUGINS_DIR="$PLUGINS" OC_INSTALL_MODE=sbc python3 -B "$APP/oc_plugin.py" sync --only klipper ||
+                say "WARNING: run 'oc-plugin sync' before restarting Klipper"
             say "The previous oc-plugin is back. The version you left will not be installed again by itself."
             ;;
         on) sudo systemctl enable --now "$TIMER" && say "Automatic updates of oc-plugin are on" ;;
