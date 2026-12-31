@@ -6,6 +6,16 @@
 
 > **OpenCreator now has its own `oc-plugin` for the SBC**, in new installs of [opencreator-tunnel](https://github.com/FlashForge-C5-Modding-Group/opencreator-tunnel). If you have that one you do not need this: the installer sees it and changes nothing.
 
+
+## Which computer can be the SBC
+
+Any one with Linux and systemd (Debian, Ubuntu, Raspberry Pi OS, Armbian, Mint), on the same network, with SSH on and a user that can use `sudo`: a Raspberry, an Orange Pi, a mini PC, an old notebook.
+
+- **Without Klipper**: it runs the plugins for a printer in SoC mode. The API Server refuses to switch to tunneled mode, because nothing would drive the printer.
+- **With Klipper and Moonraker** ([opencreator-tunnel](https://github.com/FlashForge-C5-Modding-Group/opencreator-tunnel)) and the USB cable: tunneled mode too. They can be installed later: the plugins that are already there are loaded at their next start.
+
+The first plugin installed on the printer asks for it once: IP address, user, SSH port, password. It installs there the oc-plugin manager and the Mode Monitor, and links the two; after that nothing is asked any more. To add it later: **+ Add SBC** in the dashboard of the API Server.
+
 ## Install
 
 One line, over SSH on the SBC, **as your normal user** (the one that owns Klipper, for example `pi`), not as root:

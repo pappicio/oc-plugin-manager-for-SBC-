@@ -31,6 +31,8 @@ busy() {
         echo "another oc-plugin is running"
         return
     fi
+    # no Klipper on this machine: nothing here can disturb a print
+    [ -d "$HOME/moonraker" ] || return 0
     python3 - "$MOONRAKER" <<'EOP'
 import json, sys, urllib.request
 

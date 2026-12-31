@@ -1,5 +1,7 @@
 #!/bin/sh
-# oc-plugin on the SBC (tunneled mode). Run as your normal user; sudo is asked when needed.
+# oc-plugin on the SBC: a Raspberry, an Orange Pi, a mini PC, an old notebook with Linux. Run as your normal user; sudo is asked when needed.
+# Klipper and Moonraker are needed for tunneled mode only. Without them this machine runs the plugins for a printer in SoC
+# mode; if they are installed later, they load the plugins at their next start.
 #   curl -fsSL https://raw.githubusercontent.com/pappicio/oc-plugin-manager-for-SBC-/main/install.sh | sh
 # The official oc_plugin.py and the files it needs are used unmodified. Run again to update it: plugins and Klipper keep running.
 set -eu
@@ -19,9 +21,18 @@ main() {
     [ ! -d /usr/data/opencreator ] || fail "this is the Creator (SoC), it already has oc-plugin: run this on the SBC"
     command -v sudo >/dev/null || fail "sudo is missing"
     command -v systemctl >/dev/null || fail "systemd is needed"
-    for d in klipper moonraker printer_data/config; do
-        [ -d "$HOME/$d" ] || fail "$HOME/$d not found: run this as the user that owns Klipper"
-    done
+    KLIPPER=yes
+    [ -d "$HOME/klipper" ] && [ -d "$HOME/moonraker" ] && [ -d "$HOME/printer_data/config" ] || KLIPPER=no
+    if [ "$KLIPPER" = no ]; then
+        # Klipper is on this machine, but it is of somebody else: the plugins must go there
+        for d in /home/*; do
+            if [ "$d" != "$HOME" ] && [ -d "$d/klipper" ] && [ -d "$d/printer_data" ]; then
+                fail "Klipper here belongs to $(basename "$d"): run this as that user"
+            fi
+        done
+        echo "No Klipper and Moonraker here: this machine will run the plugins for a printer in SoC mode."
+        mkdir -p "$HOME/printer_data/config"
+    fi
 
     # OpenCreator's own one for the SBC (opencreator-tunnel): it is complete and updates
     # with it. Two managers would start the plugins twice, from two folders
@@ -32,7 +43,7 @@ main() {
     fi
     # none yet, and opencreator-tunnel is new enough to bring its own: that one
     CART=$HOME/opencreator-tunnel/pi/plugin-manager/install.sh
-    if [ ! -e "$BIN/oc-plugin" ] && [ -f "$CART" ]; then
+    if [ ! -e "$BIN/oc-plugin" ] && [ -f "$CART" ] && [ "$KLIPPER" = yes ]; then
         echo "Installing the official OpenCreator oc-plugin, from ~/opencreator-tunnel..."
         for d in "$PLUGINS"/*/opencreator-plugin.json; do      # plugins already there stay there
             [ ! -f "$d" ] || { OC_PLUGINS_DIR=$PLUGINS; export OC_PLUGINS_DIR; }
@@ -77,7 +88,7 @@ EOW
 
     # as on SoC: sync links and includes at every Klipper / Moonraker start
     for s in klipper moonraker; do
-        systemctl cat "$s.service" >/dev/null 2>&1 ||
+        [ "$KLIPPER" = no ] || systemctl cat "$s.service" >/dev/null 2>&1 ||
             echo "WARNING: $s.service not found: after changing plugins run 'oc-plugin sync' before starting $s"
         sudo mkdir -p "$UNITS/$s.service.d"
         sudo tee "$UNITS/$s.service.d/oc-plugin.conf" >/dev/null <<EOU
